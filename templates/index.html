@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OrbitMind — SPPU AI Study Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">🛰️</span>
+    <div>
+      <div class="logo-title">OrbitMind</div>
+      <div class="logo-sub">SPPU AI Study Assistant v2</div>
+    </div>
+  </div>
+
+  <!-- College -->
+  <div class="side-section">
+    <label class="section-label">🏛️ COLLEGE</label>
+    <select id="college-select" onchange="onCollegeChange()">
+      <option value="">— Select College —</option>
+    </select>
+    <div id="college-badge" class="college-badge" style="display:none"></div>
+  </div>
+
+  <!-- Branch -->
+  <div class="side-section">
+    <label class="section-label">🎓 BRANCH</label>
+    <select id="branch-select" onchange="onBranchChange()">
+      <option>Computer Engineering</option>
+      <option>IT Engineering</option>
+      <option>Electronics &amp; Telecom</option>
+      <option>Mechanical Engineering</option>
+      <option>AI &amp; Data Science</option>
+    </select>
+  </div>
+
+  <!-- Year -->
+  <div class="side-section">
+    <label class="section-label">📅 YEAR</label>
+    <div class="level-cards">
+      <div class="level-card active" data-level="FY"><span class="level-tag">FY</span><span class="level-name">First Year</span></div>
+      <div class="level-card" data-level="SY"><span class="level-tag">SY</span><span class="level-name">Second Year</span></div>
+      <div class="level-card" data-level="TY"><span class="level-tag">TY</span><span class="level-name">Third Year</span></div>
+      <div class="level-card" data-level="BE"><span class="level-tag">BE</span><span class="level-name">Final Year</span></div>
+    </div>
+  </div>
+
+  <!-- Subjects -->
+  <div class="side-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+    <label class="section-label">📖 SUBJECTS</label>
+    <div class="subjects-list" id="subjects-list"></div>
+  </div>
+
+  <button class="clear-btn" onclick="clearAll()">⟳ Clear All</button>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main-area">
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="chat" onclick="switchTab('chat')">💬 Chat</button>
+    <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">📚 Notes</button>
+    <button class="tab-btn" data-tab="assignment" onclick="switchTab('assignment')">📝 Assignment</button>
+    <button class="tab-btn" data-tab="report" onclick="switchTab('report')">📋 Report</button>
+    <button class="tab-btn" data-tab="doubt" onclick="switchTab('doubt')">🤔 Doubt</button>
+  </nav>
+
+  <!-- CHAT TAB -->
+  <div class="tab-content active" id="tab-chat">
+    <div class="messages" id="messages">
+      <div class="message bot-message">
+        <div class="avatar">🛰️</div>
+        <div class="bubble">
+          <div class="bubble-meta">OrbitMind v2</div>
+          <div class="bubble-text">
+            <p>Welcome to <strong>OrbitMind v2</strong> — your upgraded SPPU AI Study Assistant! 🚀</p>
+            <p>Now featuring <strong>25 SPPU colleges</strong> with custom assignment templates and the new <strong>AI & Data Science</strong> branch!</p>
+            <ul>
+              <li>🏛️ Select your <strong>college</strong> for custom assignment headers</li>
+              <li>🎓 Pick <strong>branch</strong> — including new AI & DS!</li>
+              <li>📖 Choose a <strong>subject</strong> from sidebar</li>
+              <li>Then use any tab above to generate content</li>
+            </ul>
+            <p>💡 <strong>Key Takeaway:</strong> Your college + branch + subject = personalized study content!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="context-bar" id="context-bar">No college selected · Computer Engineering · FY</div>
+      <div class="input-wrapper">
+        <textarea id="question-input" placeholder="Ask anything about your subject..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendChat()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</div>
+    </div>
+  </div>
+
+  <!-- NOTES TAB -->
+  <div class="tab-content" id="tab-notes">
+    <div class="generator-panel">
+      <div class="gen-header"><span>📚</span><div><div class="gen-title">Generate Study Notes</div><div class="gen-sub">SPPU syllabus-aligned, exam-ready notes for your subject</div></div></div>
+      <div class="gen-form">
+        <div class="form-row">
+          <div class="form-group"><label>Subject</label><input type="text" id="notes-subject" placeholder="e.g. Machine Learning"/></div>
+          <div class="form-group"><label>Topic</label><input type="text" id="notes-topic" placeholder="e.g. Decision Trees"/></div>
+        </div>
+        <button class="gen-btn" onclick="generate('notes')">✨ Generate Notes</button>
+      </div>
+      <div class="gen-output" id="notes-output"></div>
+    </div>
+  </div>
+
+  <!-- ASSIGNMENT TAB -->
+  <div class="tab-content" id="tab-assignment">
+    <div class="generator-panel">
+      <div class="gen-header"><span>📝</span><div><div class="gen-title">Generate Assignment</div><div class="gen-sub">SPPU pattern with your college header — ready to submit</div></div></div>
+      <div class="college-preview" id="assignment-college-preview"></div>
+      <div class="gen-form">
+        <div class="form-row">
+          <div class="form-group"><label>Subject</label><input type="text" id="assignment-subject" placeholder="e.g. Deep Learning"/></div>
+          <div class="form-group"><label>Topic</label><input type="text" id="assignment-topic" placeholder="e.g. Convolutional Neural Networks"/></div>
+        </div>
+        <button class="gen-btn" onclick="generate('assignment')">✨ Generate Assignment</button>
+      </div>
+      <div class="gen-output" id="assignment-output"></div>
+    </div>
+  </div>
+
+  <!-- REPORT TAB -->
+  <div class="tab-content" id="tab-report">
+    <div class="generator-panel">
+      <div class="gen-header"><span>📋</span><div><div class="gen-title">Generate Lab / Project Report</div><div class="gen-sub">University-standard SPPU format with your college details</div></div></div>
+      <div class="gen-form">
+        <div class="form-row">
+          <div class="form-group"><label>Subject</label><input type="text" id="report-subject" placeholder="e.g. AI Lab"/></div>
+          <div class="form-group"><label>Experiment / Project Title</label><input type="text" id="report-topic" placeholder="e.g. Implementation of KNN Classifier"/></div>
+        </div>
+        <button class="gen-btn" onclick="generate('report')">✨ Generate Report</button>
+      </div>
+      <div class="gen-output" id="report-output"></div>
+    </div>
+  </div>
+
+  <!-- DOUBT TAB -->
+  <div class="tab-content" id="tab-doubt">
+    <div class="generator-panel">
+      <div class="gen-header"><span>🤔</span><div><div class="gen-title">Clear Your Doubt</div><div class="gen-sub">Instant concept clarity with SPPU exam focus</div></div></div>
+      <div class="gen-form">
+        <div class="form-row">
+          <div class="form-group"><label>Subject</label><input type="text" id="doubt-subject" placeholder="e.g. Data Science"/></div>
+          <div class="form-group"><label>Your Doubt</label><input type="text" id="doubt-topic" placeholder="e.g. What is the difference between bagging and boosting?"/></div>
+        </div>
+        <button class="gen-btn" onclick="generate('doubt')">🔍 Clear My Doubt</button>
+      </div>
+      <div class="gen-output" id="doubt-output"></div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
